@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Клиенты - Admin{% endblock %}
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-3xl sm:text-4xl font-bold font-karantina mb-2">Клиенты</h1>
+            <p class="text-gray-600">Управление клиентами отеля</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="/admin/clients/push" class="bg-orange-600 text-white px-6 py-3 rounded-lg hover:bg-orange-700 transition-colors flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+                <span>Push-рассылка</span>
+            </a>
+            <a href="/admin/clients/create" class="bg-gray-800 text-white px-6 py-3 rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Добавить клиента</span>
+            </a>
+        </div>
+    </div>
+    
+    <!-- Поиск -->
+    <div class="bg-white rounded-2xl p-4 shadow-lg">
+        <form method="GET" class="flex gap-4">
+            <input type="text" name="search" value="{{ search or '' }}" placeholder="Поиск по имени или телефону..." class="flex-1 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-gray-800 focus:border-transparent">
+            <button type="submit" class="bg-gray-800 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors">Найти</button>
+        </form>
+    </div>
+    
+    <!-- Desktop: Таблица клиентов -->
+    <div class="hidden md:block bg-white rounded-2xl shadow-lg overflow-hidden">
+        <table class="w-full">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Имя</th>
+                    <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Телефон</th>
+                    <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Email</th>
+                    <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Дата рождения</th>
+                    <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Push</th>
+                    <th class="text-left py-4 px-6 text-sm font-semibold text-gray-600">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                <tr class="border-t border-gray-100 hover:bg-gray-50 transition-colors">
+                    <td class="py-4 px-6">
+                        <div class="font-medium text-gray-800">{{ client.name }}</div>
+                        <div class="text-xs text-gray-500">{{ client.bookings|length }} бронирований</div>
+                    </td>
+                    <td class="py-4 px-6 text-sm text-gray-700">{{ client.phone }}</td>
+                    <td class="py-4 px-6 text-sm text-gray-700">{{ client.email or '-' }}</td>
+                    <td class="py-4 px-6 text-sm text-gray-700">
+                        {% if client.date_of_birth %}
+                        {{ client.date_of_birth.strftime('%d.%m.%Y') }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td class="py-4 px-6">
+                        {% if client.fcm_token %}
+                        <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">Активен</span>
+                        {% else %}
+                        <span class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-medium">Нет токена</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-4 px-6">
+                        <div class="flex gap-2">
+                            <a href="/admin/clients/edit/{{ client.id }}" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Редактировать">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                            </a>
+                            <form method="POST" action="/admin/clients/delete/{{ client.id }}" class="inline" onsubmit="return confirm('Удалить клиента?');">
+                                <button type="submit" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Удалить">
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if not clients %}
+        <div class="text-center py-12 text-gray-500">Клиентов не найдено</div>
+        {% endif %}
+    </div>
+    
+    <!-- Mobile: Карточки клиентов -->
+    <div class="md:hidden space-y-4">
+        {% for client in clients %}
+        <a href="/admin/clients/edit/{{ client.id }}" class="block bg-white rounded-2xl shadow-lg p-4 hover:shadow-xl transition-shadow">
+            <div class="flex justify-between items-start mb-3">
+                <div class="flex-1">
+                    <h3 class="font-bold text-gray-800 text-lg mb-1">{{ client.name }}</h3>
+                    <div class="flex items-center gap-3 text-sm text-gray-600">
+                        <span>{{ client.phone }}</span>
+                    </div>
+                    {% if client.date_of_birth %}
+                    <div class="text-xs text-gray-500 mt-1">ДР: {{ client.date_of_birth.strftime('%d.%m.%Y') }}</div>
+                    {% endif %}
+                </div>
+                {% if client.fcm_token %}
+                <span class="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">Push</span>
+                {% endif %}
+            </div>
+            
+            <div class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+                <div class="text-xs text-gray-500">{{ client.bookings|length }} бронирований</div>
+                <svg class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+            </div>
+        </a>
+        {% endfor %}
+        
+        {% if not clients %}
+        <div class="text-center py-12 text-gray-500 bg-white rounded-2xl shadow-lg">Клиентов не найдено</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

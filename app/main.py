@@ -5,7 +5,7 @@ from fastapi.responses import RedirectResponse, HTMLResponse
 from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy.orm import Session
 from app.database import engine, get_db, init_db
-from app.routes import dashboard, rooms, bookings, discounts, users, auth as auth_router
+from app.routes import dashboard, rooms, bookings, discounts, users, clients, auth as auth_router, api
 from app import crud
 from app.auth import verify_password
 import os
@@ -67,8 +67,10 @@ async def logout(request: Request):
 app.include_router(dashboard.router, prefix="/admin/dashboard", tags=["dashboard"])
 app.include_router(rooms.router, prefix="/admin/rooms", tags=["rooms"])
 app.include_router(bookings.router, prefix="/admin/bookings", tags=["bookings"])
+app.include_router(clients.router, prefix="/admin/clients", tags=["clients"])
 app.include_router(discounts.router, prefix="/admin/discounts", tags=["discounts"])
 app.include_router(users.router, prefix="/admin/users", tags=["users"])
+app.include_router(api.router, prefix="/api", tags=["api"])
 
 # Dependency для проверки аутентификации
 async def require_auth(request: Request):

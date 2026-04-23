@@ -34,6 +34,7 @@ class Booking(Base):
     
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     room_id = Column(String, ForeignKey("rooms.id"), nullable=False)
+    client_id = Column(String, ForeignKey("clients.id"), nullable=True)
     guest_name = Column(String, nullable=False)
     guest_email = Column(String, nullable=False)
     guest_phone = Column(String, nullable=False)
@@ -45,6 +46,21 @@ class Booking(Base):
     
     # Relationships
     room = relationship("Room", back_populates="bookings")
+    client = relationship("Client", back_populates="bookings")
+
+class Client(Base):
+    __tablename__ = "clients"
+    
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name = Column(String, nullable=False)
+    phone = Column(String, unique=True, nullable=False, index=True)
+    email = Column(String, nullable=True)
+    date_of_birth = Column(Date, nullable=True)
+    fcm_token = Column(String, nullable=True)  # Token для push-уведомлений
+    created_at = Column(DateTime, server_default=func.now())
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+    
+    bookings = relationship("Booking", back_populates="client")
 
 class Discount(Base):
     __tablename__ = "discounts"

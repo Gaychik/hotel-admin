@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func, and_
-from app.models import Room, Booking, Discount, User
+from app.models import Room, Booking, Discount, User, Client
 from datetime import date, datetime
 from typing import Optional, List
 import json
@@ -156,6 +156,39 @@ def get_booking_stats(db: Session):
 def get_recent_bookings(db: Session, limit: int = 10):
     return db.query(Booking).join(Room).order_by(Booking.created_at.desc()).limit(limit).all()
 
+def create_booking_with_client(db: Session, booking_data: dict):
+    """
+    Создать бронирование с автоматическим созданием/привязкой клиента
+    
+    При первом бронировании гость автоматически становится клиентом.
+    """
+    # Ищем или создаем клиента
+    client = get_or_create_client_by_phone(
+        db, 
+        booking_data["guest_phone"], 
+        booking_data["guest_name"],
+        booking_data.get("guest_email")
+    )
+    
+    # Создаем бронирование с привязкой к клиенту
+    db_booking = Booking(
+        id=booking_data.get("id"),
+        room_id=booking_data["room_id"],
+        client_id=client.id,
+        guest_name=booking_data["guest_name"],
+        guest_email=booking_data["guest_email"],
+        guest_phone=booking_data["guest_phone"],
+        check_in=booking_data["check_in"],
+        check_out=booking_data["check_out"],
+        total_price=booking_data["total_price"],
+        status=booking_data.get("status", "active")
+    )
+    db.add(db_booking)
+    db.commit()
+    db.refresh(db_booking)
+    return db_booking
+
+
 # ==================== DISCOUNTS CRUD ====================
 
 def get_discounts(db: Session, active_only: bool = False):
@@ -246,3 +279,96 @@ def delete_user(db: Session, user_id: str):
     db.delete(db_user)
     db.commit()
     return True
+
+# ==================== CLIENTS CRUD ====================
+
+def get_or_create_client_by_phone(db: Session, phone: str, name: str, email: Optional[str] = None):
+    """Найти клиента по телефону или создать нового"""
+    client = db.query(Client).filter(Client.phone == phone).first()
+    if not client:
+        client = Client(
+            name=name,
+            phone=phone,
+            email=email
+        )
+        db.add(client)
+        db.commit()
+        db.refresh(client)
+    return client
+
+def get_clients(db: Session, skip: int = 0, limit: int = 100, search: Optional[str] = None):
+    query = db.query(Client)
+    
+    if search:
+        query = query.filter(
+            (Client.name.ilike(f"%{search}%")) |
+            (Client.phone.ilike(f"%{search}%"))
+        )
+    
+    return query.order_by(Client.created_at.desc()).offset(skip).limit(limit).all()
+
+def get_client_by_id(db: Session, client_id: str):
+    return db.query(Client).filter(Client.id == client_id).first()
+
+def get_client_by_phone(db: Session, phone: str):
+    return db.query(Client).filter(Client.phone == phone).first()
+
+def create_client(db: Session, client_data: dict):
+    db_client = Client(
+        name=client_data["name"],
+        phone=client_data["phone"],
+        email=client_data.get("email"),
+        date_of_birth=client_data.get("date_of_birth"),
+        fcm_token=client_data.get("fcm_token")
+    )
+    db.add(db_client)
+    db.commit()
+    db.refresh(db_client)
+    return db_client
+
+def update_client(db: Session, client_id: str, client_data: dict):
+    db_client = db.query(Client).filter(Client.id == client_id).first()
+    if not db_client:
+        return None
+    
+    for key, value in client_data.items():
+        if hasattr(db_client, key):
+            setattr(db_client, key, value)
+    
+    db.commit()
+    db.refresh(db_client)
+    return db_client
+
+def delete_client(db: Session, client_id: str):
+    db_client = db.query(Client).filter(Client.id == client_id).first()
+    if not db_client:
+        return False
+    
+    db.delete(db_client)
+    db.commit()
+    return True
+
+def update_client_fcm_token(db: Session, phone: str, fcm_token: str):
+    """Обновить FCM token клиента"""
+    client = db.query(Client).filter(Client.phone == phone).first()
+    if not client:
+        return None
+    
+    client.fcm_token = fcm_token
+    db.commit()
+    db.refresh(client)
+    return client
+
+def get_all_fcm_tokens(db: Session):
+    """Получить все активные FCM tokens"""
+    return db.query(Client.fcm_token).filter(
+        Client.fcm_token.isnot(None),
+        Client.fcm_token != ""
+    ).all()
+
+def get_client_bookings(db: Session, client_id: str):
+    """Получить все бронирования клиента"""
+    return db.query(Booking).join(Room).filter(
+        Booking.client_id == client_id
+    ).order_by(Booking.created_at.desc()).all()
+

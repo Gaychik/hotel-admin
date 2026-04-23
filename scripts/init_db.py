@@ -11,7 +11,7 @@ from datetime import date, datetime
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from app.database import engine, SessionLocal, init_db, Base
-from app.models import Room, Booking, Discount, User
+from app.models import Room, Booking, Discount, User, Client
 from app.auth import get_password_hash
 from dotenv import load_dotenv
 
@@ -201,6 +201,53 @@ def create_sample_discounts():
     finally:
         db.close()
 
+def create_sample_clients():
+    """Создание тестовых клиентов"""
+    db = SessionLocal()
+    try:
+        # Проверяем, есть ли уже клиенты
+        existing_clients = db.query(Client).count()
+        if existing_clients > 0:
+            print(f"✓ Клиенты уже существуют ({existing_clients} шт)")
+            return
+        
+        clients_data = [
+            {
+                "id": "client-1",
+                "name": "Иван Петров",
+                "phone": "+7 (999) 123-45-67",
+                "email": "ivan@example.com",
+                "date_of_birth": date(1990, 5, 15),
+                "fcm_token": "sample_fcm_token_1"
+            },
+            {
+                "id": "client-2",
+                "name": "Мария Сидорова",
+                "phone": "+7 (999) 765-43-21",
+                "email": "maria@example.com",
+                "date_of_birth": date(1985, 8, 22),
+                "fcm_token": "sample_fcm_token_2"
+            },
+            {
+                "id": "client-3",
+                "name": "Алексей Иванов",
+                "phone": "+7 (999) 111-22-33",
+                "email": "alexey@example.com",
+                "date_of_birth": date(1995, 3, 10),
+                "fcm_token": None
+            }
+        ]
+        
+        for client_data in clients_data:
+            client = Client(**client_data)
+            db.add(client)
+        
+        db.commit()
+        print(f"✓ Создано {len(clients_data)} тестовых клиента")
+    finally:
+        db.close()
+
+
 if __name__ == "__main__":
     print("🏨 Инициализация базы данных Hotel California Admin...")
     print()
@@ -216,6 +263,7 @@ if __name__ == "__main__":
     create_initial_rooms()
     create_sample_bookings()
     create_sample_discounts()
+    create_sample_clients()
     
     print()
     print("🎉 Инициализация завершена!")
